@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ATC Math Reaction Game</title>
+  <style>
+    :root {
+      --bg: #111318;
+      --panel: #1a1f29;
+      --panel-2: #242b36;
+      --text: #f5f7fb;
+      --muted: #aab4c3;
+      --accent: #7dd3fc;
+      --good: #86efac;
+      --bad: #fca5a5;
+      --warn: #fde68a;
+      --border: rgba(255,255,255,0.08);
+      --body-grad-top: #1c2330;
+      --body-grad-bottom: #111318;
+      --app-bg: rgba(14, 18, 24, 0.88);
+      --topbar-bg: rgba(255,255,255,0.02);
+      --sidebar-bg: rgba(255,255,255,0.015);
+      --panel-grad-top: rgba(255,255,255,0.03);
+      --panel-grad-bottom: rgba(255,255,255,0.01);
+    }
+
+    body.day-mode {
+      --bg: #f4f1e8;
+      --panel: #ffffff;
+      --panel-2: #f1ede2;
+      --text: #111318;
+      --muted: #5f6875;
+      --accent: #38bdf8;
+      --good: #15803d;
+      --bad: #b91c1c;
+      --warn: #a16207;
+      --border: rgba(17,19,24,0.10);
+      --body-grad-top: #fffdf7;
+      --body-grad-bottom: #f4f1e8;
+      --app-bg: rgba(255, 255, 255, 0.92);
+      --topbar-bg: rgba(0,0,0,0.02);
+      --sidebar-bg: rgba(0,0,0,0.02);
+      --panel-grad-top: rgba(0,0,0,0.03);
+      --panel-grad-bottom: rgba(0,0,0,0.01);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: radial-gradient(circle at top, var(--body-grad-top), var(--body-grad-bottom) 55%);
+      color: var(--text);
+      display: grid;
+      place-items: center;
+      padding: 24px;
+    }
+
+    .app {
+      width: min(980px, 100%);
+      background: var(--app-bg);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      box-shadow: 0 24px 80px rgba(0,0,0,0.45);
+      overflow: hidden;
+      backdrop-filter: blur(8px);
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      padding: 18px 22px;
+      border-bottom: 1px solid var(--border);
+      background: var(--topbar-bg);
+    }
+
+    .title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .status {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .pill {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      border-radius: 999px;
+      padding: 8px 12px;
+      font-size: 0.92rem;
+    }
+
+    .main {
+      display: grid;
+      grid-template-columns: 1.25fr 0.75fr;
+      gap: 0;
+    }
+
+    .play-area {
+      padding: 28px;
+      border-right: 1px solid var(--border);
+      min-height: 620px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .panel {
+      background: linear-gradient(180deg, var(--panel-grad-top), var(--panel-grad-bottom));
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 22px;
+    }
+
+    .controls {
+      display: grid;
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    .control-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    label {
+      display: grid;
+      gap: 8px;
+      font-size: 0.92rem;
+      color: var(--muted);
+    }
+
+    input {
+      width: 100%;
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      font-size: 1rem;
+    }
+
+    button {
+      appearance: none;
+      border: none;
+      border-radius: 16px;
+      padding: 14px 18px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.12s ease, opacity 0.12s ease, background 0.12s ease;
+    }
+
+    button:hover { transform: translateY(-1px); }
+    button:active { transform: translateY(0); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .primary {
+      background: var(--accent);
+      color: #07131a;
+    }
+
+    .secondary {
+      background: #303846;
+      color: var(--text);
+    }
+
+    .screen {
+      flex: 1;
+      display: grid;
+      place-items: center;
+      margin-top: 8px;
+      min-height: 360px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .number-display {
+      font-size: clamp(5rem, 16vw, 10rem);
+      font-weight: 800;
+      line-height: 1;
+      letter-spacing: 0.02em;
+      user-select: none;
+    }
+
+    .subtext {
+      margin-top: 14px;
+      color: var(--muted);
+      font-size: 1rem;
+    }
+
+    .message {
+      max-width: 540px;
+    }
+
+    .message h2 {
+      margin: 0 0 10px;
+      font-size: 2rem;
+    }
+
+    .message p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .sidebar {
+      padding: 28px;
+      display: grid;
+      gap: 18px;
+      align-content: start;
+      background: var(--sidebar-bg);
+    }
+
+    .sidebar h3 {
+      margin: 0 0 12px;
+      font-size: 1rem;
+      color: var(--muted);
+      letter-spacing: 0.02em;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+
+    .stat-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+    }
+
+    .stat-card .label {
+      color: var(--muted);
+      font-size: 0.82rem;
+      margin-bottom: 6px;
+    }
+
+    .stat-card .value {
+      font-size: 1.5rem;
+      font-weight: 800;
+    }
+
+    .help {
+      color: var(--muted);
+      font-size: 0.95rem;
+      line-height: 1.6;
+    }
+
+    .results-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 12px;
+      font-size: 0.94rem;
+    }
+
+    .results-table th,
+    .results-table td {
+      padding: 10px 8px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: top;
+    }
+
+    .results-table th {
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .tag {
+      display: inline-block;
+      border-radius: 999px;
+      padding: 4px 8px;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+
+    .tag.good { background: rgba(134,239,172,0.14); color: var(--good); }
+    .tag.bad { background: rgba(252,165,165,0.14); color: var(--bad); }
+    .tag.warn { background: rgba(253,230,138,0.14); color: var(--warn); }
+
+    .hidden { display: none !important; }
+
+    @media (max-width: 880px) {
+      .main { grid-template-columns: 1fr; }
+      .play-area { border-right: none; border-bottom: 1px solid var(--border); min-height: auto; }
+      .control-row, .stat-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="topbar">
+      <div class="title">ATC Math Reaction Game</div>
+      <div class="status">
+        <div class="pill">Use numpad keys 1–9</div>
+        <div class="pill">Pressing an answer advances instantly</div>
+      </div>
+    </div>
+
+    <div class="main">
+      <section class="play-area">
+        <div class="panel controls">
+          <div class="control-row">
+            <label>
+              Round length (answers)
+              <input id="questionCount" type="number" min="5" max="100" value="20" />
+            </label>
+            <label>
+              Time per number (ms)
+              <input id="displayMs" type="number" min="300" max="3000" step="100" value="2000" />
+            </label>
+            <label>
+              Speed benchmark (ms)
+              <input id="benchmarkMs" type="number" min="100" max="5000" step="50" value="1000" />
+            </label>
+          </div>
+          <div style="display:flex; gap:12px; flex-wrap:wrap;">
+            <button id="startBtn" class="primary">Ready</button>
+            <button id="resetBtn" class="secondary">Reset</button>
+            <button id="themeBtn" class="secondary">Day mode</button>
+          </div>
+        </div>
+
+        <div id="screen" class="screen panel" aria-live="polite">
+          <div class="message" id="introMessage">
+            <h2>Train quick math and reactions</h2>
+            <p>
+              After the countdown, a number from 1–9 appears. Each new number replaces the last one.
+              Press the numpad key matching the <strong>difference</strong> between the current number and the previous number.
+              Results appear only after the round ends.
+            </p>
+          </div>
+
+          <div id="numberWrap" class="hidden">
+            <div id="numberDisplay" class="number-display">3</div>
+            <div id="subtext" class="subtext">Wait for the next number</div>
+          </div>
+
+          <div id="endWrap" class="message hidden">
+            <h2>Round complete</h2>
+            <p id="summaryText"></p>
+            <div id="resultsTableWrap"></div>
+          </div>
+        </div>
+      </section>
+
+      <aside class="sidebar">
+        <div class="panel">
+          <h3>Live Round Stats</h3>
+          <div class="stat-grid">
+            <div class="stat-card">
+              <div class="label">State</div>
+              <div id="stateValue" class="value">Idle</div>
+            </div>
+            <div class="stat-card">
+              <div class="label">Progress</div>
+              <div id="progressValue" class="value">0 / 0</div>
+            </div>
+            <div class="stat-card">
+              <div class="label">Correct</div>
+              <div id="correctValue" class="value">0</div>
+            </div>
+            <div class="stat-card">
+              <div class="label">Missed</div>
+              <div id="missedValue" class="value">0</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3>How scoring works</h3>
+          <div class="help">
+            Accuracy is based on how many answers you entered correctly during the round.<br /><br />
+            Average response time is measured from the moment a new number appears to your key press.<br /><br />
+            Speed bonus compares your average time to the benchmark setting. Faster than benchmark gives a positive bonus, slower gives a negative value.
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script>
+    const state = {
+      phase: 'idle',
+      totalAnswers: 20,
+      displayMs: 2000,
+      benchmarkMs: 1000,
+      currentNumber: null,
+      answerIndex: 0,
+      roundSequence: [],
+      results: [],
+      expectingAnswer: false,
+      answerStartTime: null,
+      roundTimeout: null,
+      countdownTimer: null,
+      hasAnsweredCurrent: false,
+    };
+
+    const els = {
+      questionCount: document.getElementById('questionCount'),
+      displayMs: document.getElementById('displayMs'),
+      benchmarkMs: document.getElementById('benchmarkMs'),
+      startBtn: document.getElementById('startBtn'),
+      resetBtn: document.getElementById('resetBtn'),
+      themeBtn: document.getElementById('themeBtn'),
+      introMessage: document.getElementById('introMessage'),
+      numberWrap: document.getElementById('numberWrap'),
+      numberDisplay: document.getElementById('numberDisplay'),
+      subtext: document.getElementById('subtext'),
+      endWrap: document.getElementById('endWrap'),
+      summaryText: document.getElementById('summaryText'),
+      resultsTableWrap: document.getElementById('resultsTableWrap'),
+      stateValue: document.getElementById('stateValue'),
+      progressValue: document.getElementById('progressValue'),
+      correctValue: document.getElementById('correctValue'),
+      missedValue: document.getElementById('missedValue'),
+    };
+
+    function randomOneToNine() {
+      return Math.floor(Math.random() * 9) + 1;
+    }
+
+    function clearTimers() {
+      if (state.roundTimeout) clearTimeout(state.roundTimeout);
+      if (state.countdownTimer) clearTimeout(state.countdownTimer);
+      state.roundTimeout = null;
+      state.countdownTimer = null;
+    }
+
+    function resetScreen() {
+      els.introMessage.classList.remove('hidden');
+      els.numberWrap.classList.add('hidden');
+      els.endWrap.classList.add('hidden');
+      els.resultsTableWrap.innerHTML = '';
+      els.summaryText.textContent = '';
+      updateStats();
+    }
+
+    function hardReset() {
+      clearTimers();
+      state.phase = 'idle';
+      state.currentNumber = null;
+      state.answerIndex = 0;
+      state.roundSequence = [];
+      state.results = [];
+      state.expectingAnswer = false;
+      state.answerStartTime = null;
+      state.hasAnsweredCurrent = false;
+      els.startBtn.disabled = false;
+      els.startBtn.textContent = 'Ready';
+      resetScreen();
+    }
+
+    function updateStats() {
+      const correct = state.results.filter(r => r.correct).length;
+      const missed = state.results.filter(r => !r.answered).length;
+
+      els.stateValue.textContent = state.phase.charAt(0).toUpperCase() + state.phase.slice(1);
+      els.progressValue.textContent = `${state.answerIndex} / ${state.totalAnswers}`;
+      els.correctValue.textContent = String(correct);
+      els.missedValue.textContent = String(missed);
+    }
+
+    function showCenteredText(text, subtext = '') {
+      els.introMessage.classList.add('hidden');
+      els.endWrap.classList.add('hidden');
+      els.numberWrap.classList.remove('hidden');
+      els.numberDisplay.textContent = text;
+      els.subtext.textContent = subtext;
+    }
+
+    function showNumber(num, subtext) {
+      showCenteredText(String(num), subtext);
+    }
+
+    function generateNextNumber(prev) {
+      let next = randomOneToNine();
+      while (next === prev) {
+        next = randomOneToNine();
+      }
+      return next;
+    }
+
+    function beginCountdown() {
+      state.phase = 'countdown';
+      updateStats();
+      els.startBtn.disabled = true;
+
+      const steps = ['3', '2', '1', 'START'];
+      let index = 0;
+
+      function tick() {
+        showCenteredText(steps[index], index < 3 ? 'Get ready' : 'Go');
+        index += 1;
+
+        if (index < steps.length) {
+          state.countdownTimer = setTimeout(tick, 700);
+        } else {
+          state.countdownTimer = setTimeout(startRound, 500);
+        }
+      }
+
+      tick();
+    }
+
+    function startRound() {
+      state.phase = 'running';
+      state.answerIndex = 0;
+      state.results = [];
+      state.roundSequence = [];
+      state.expectingAnswer = false;
+      state.answerStartTime = null;
+      state.hasAnsweredCurrent = false;
+
+      const first = randomOneToNine();
+      state.currentNumber = first;
+      state.roundSequence.push(first);
+      updateStats();
+      showNumber(first, 'Memorise the number');
+
+      state.roundTimeout = setTimeout(runNextStep, state.displayMs);
+    }
+
+    function runNextStep() {
+      const GAP_MS = 200; // short gap between numbers
+      if (state.answerIndex >= state.totalAnswers) {
+        finishRound();
+        return;
+      }
+
+      const previous = state.currentNumber;
+      const next = generateNextNumber(previous);
+      const correctAnswer = Math.abs(next - previous);
+      const shownAt = performance.now();
+
+      state.currentNumber = next;
+      state.roundSequence.push(next);
+      state.expectingAnswer = true;
+      state.answerStartTime = shownAt;
+      state.hasAnsweredCurrent = false;
+
+      state.results.push({
+        step: state.answerIndex + 1,
+        previous,
+        current: next,
+        correctAnswer,
+        userAnswer: null,
+        correct: false,
+        answered: false,
+        reactionMs: null,
+      });
+
+      updateStats();
+      // brief blank gap before showing next number
+      showCenteredText('', '');
+      setTimeout(() => {
+        showNumber(next, 'Press the difference on the numpad');
+      }, GAP_MS);
+
+      state.roundTimeout = setTimeout(() => {
+        const result = state.results[state.answerIndex];
+        if (!state.hasAnsweredCurrent && result) {
+          result.answered = false;
+          result.correct = false;
+          result.userAnswer = '—';
+          result.reactionMs = null;
+        }
+
+        state.expectingAnswer = false;
+        state.answerStartTime = null;
+        state.hasAnsweredCurrent = false;
+        state.answerIndex += 1;
+        updateStats();
+        runNextStep();
+      }, state.displayMs);
+    }
+
+    function advanceImmediatelyAfterAnswer() {
+      clearTimeout(state.roundTimeout);
+      state.roundTimeout = null;
+      state.expectingAnswer = false;
+      state.answerStartTime = null;
+      state.answerIndex += 1;
+      updateStats();
+      runNextStep();
+    }
+
+    function handleAnswer(value) {
+      if (state.phase !== 'running' || !state.expectingAnswer || state.hasAnsweredCurrent) {
+        return;
+      }
+
+      if (value < 1 || value > 9) return;
+
+      const result = state.results[state.answerIndex];
+      if (!result) return;
+
+      const reactionMs = Math.round(performance.now() - state.answerStartTime);
+      result.userAnswer = value;
+      result.answered = true;
+      result.correct = value === result.correctAnswer;
+      result.reactionMs = reactionMs;
+      state.hasAnsweredCurrent = true;
+
+      const correct = state.results.filter(r => r.correct).length;
+      els.correctValue.textContent = String(correct);
+
+      advanceImmediatelyAfterAnswer();
+    }
+
+    function finishRound(value) {
+      if (state.phase !== 'running' || !state.expectingAnswer || state.hasAnsweredCurrent) {
+        return;
+      }
+
+      if (value < 1 || value > 9) return;
+
+      const result = state.results[state.answerIndex];
+      if (!result) return;
+
+      const reactionMs = Math.round(performance.now() - state.answerStartTime);
+      result.userAnswer = value;
+      result.answered = true;
+      result.correct = value === result.correctAnswer;
+      result.reactionMs = reactionMs;
+      state.hasAnsweredCurrent = true;
+
+      const correct = state.results.filter(r => r.correct).length;
+      els.correctValue.textContent = String(correct);
+    }
+
+    function finishRound() {
+      clearTimers();
+      state.phase = 'results';
+      state.expectingAnswer = false;
+      state.answerStartTime = null;
+      state.hasAnsweredCurrent = false;
+      els.startBtn.disabled = false;
+      els.startBtn.textContent = 'Play Again';
+
+      const answered = state.results.filter(r => r.answered);
+      const correct = state.results.filter(r => r.correct).length;
+      const accuracy = state.results.length ? (correct / state.results.length) * 100 : 0;
+      const avgReaction = answered.length
+        ? Math.round(answered.reduce((sum, r) => sum + r.reactionMs, 0) / answered.length)
+        : null;
+      const speedBonus = avgReaction === null ? null : state.benchmarkMs - avgReaction;
+
+      els.introMessage.classList.add('hidden');
+      els.numberWrap.classList.add('hidden');
+      els.endWrap.classList.remove('hidden');
+
+      const avgText = avgReaction === null ? 'No valid reaction time recorded' : `${avgReaction} ms average response time`;
+      const bonusText = speedBonus === null
+        ? 'No speed bonus'
+        : `${speedBonus >= 0 ? '+' : ''}${speedBonus} ms versus benchmark`;
+
+      els.summaryText.textContent = `${correct}/${state.results.length} correct (${accuracy.toFixed(1)}%). ${avgText}. Speed bonus: ${bonusText}.`;
+
+      const rows = state.results.map(r => {
+        const statusClass = r.correct ? 'good' : (r.answered ? 'bad' : 'warn');
+        const statusText = r.correct ? 'Correct' : (r.answered ? 'Incorrect' : 'Missed');
+        return `
+          <tr>
+            <td>${r.step}</td>
+            <td>${r.previous} → ${r.current}</td>
+            <td>${r.correctAnswer}</td>
+            <td>${r.userAnswer ?? '—'}</td>
+            <td>${r.reactionMs ?? '—'}</td>
+            <td><span class="tag ${statusClass}">${statusText}</span></td>
+          </tr>
+        `;
+      }).join('');
+
+      els.resultsTableWrap.innerHTML = `
+        <table class="results-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Numbers</th>
+              <th>Correct</th>
+              <th>Your answer</th>
+              <th>Reaction (ms)</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+      `;
+
+      updateStats();
+    }
+
+    function syncSettings() {
+      state.totalAnswers = Math.max(5, Math.min(100, Number(els.questionCount.value) || 20));
+      state.displayMs = Math.max(300, Math.min(3000, Number(els.displayMs.value) || 2000));
+      state.benchmarkMs = Math.max(100, Math.min(5000, Number(els.benchmarkMs.value) || 1000));
+      els.questionCount.value = state.totalAnswers;
+      els.displayMs.value = state.displayMs;
+      els.benchmarkMs.value = state.benchmarkMs;
+      updateStats();
+    }
+
+    function applyTheme(mode) {
+      const isDay = mode === 'day';
+      document.body.classList.toggle('day-mode', isDay);
+      els.themeBtn.textContent = isDay ? 'Night mode' : 'Day mode';
+    }
+
+    document.addEventListener('keydown', (event) => {
+      const isNumpad = event.code.startsWith('Numpad');
+      const value = Number(event.key);
+
+      if (isNumpad && Number.isInteger(value)) {
+        handleAnswer(value);
+      }
+    });
+
+    els.startBtn.addEventListener('click', () => {
+      syncSettings();
+      clearTimers();
+      beginCountdown();
+    });
+
+    els.resetBtn.addEventListener('click', hardReset);
+    els.questionCount.addEventListener('change', syncSettings);
+    els.displayMs.addEventListener('change', syncSettings);
+    els.benchmarkMs.addEventListener('change', syncSettings);
+    els.themeBtn.addEventListener('click', () => {
+      const nextMode = document.body.classList.contains('day-mode') ? 'night' : 'day';
+      applyTheme(nextMode);
+    });
+
+    applyTheme('night');
+    syncSettings();
+    hardReset();
+  </script>
+</body>
+</html>
